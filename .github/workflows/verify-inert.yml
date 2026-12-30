@@ -1,0 +1,45 @@
+name: Check manifests without installing
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions: {}
+
+jobs:
+  verify-inert:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check no container build, no install, and exact version match across both files
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          test -z "$(find . -iname 'Dockerfile*' -o -name 'node_modules')"
+          pkg_ver="$(jq -er '
+            select(.private == true) |
+            select((.dependencies | keys) == ["follow-redirects"]) |
+            select((.devDependencies // {} | length) == 0) |
+            select((.optionalDependencies // {} | length) == 0) |
+            .dependencies["follow-redirects"]
+          ' package.json)"
+          lock_ver="$(jq -er '
+            select(.lockfileVersion == 3) |
+            select((.packages | keys | sort) == ["", "node_modules/follow-redirects"]) |
+            select(.packages[""].dependencies["follow-redirects"] == .packages["node_modules/follow-redirects"].version) |
+            .packages["node_modules/follow-redirects"].version
+          ' package-lock.json)"
+          test "$pkg_ver" = "$lock_ver"
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            test "$pkg_ver" = "1.15.5" -o "$pkg_ver" = "1.15.6"
+          else
+            test "$pkg_ver" = "1.15.5"
+          fi
+          echo "Verified matching follow-redirects version ($EVENT_NAME): $pkg_ver"

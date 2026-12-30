@@ -1,0 +1,10 @@
+{
+  "name": "@orblane-demo/shop-advisory-demo",
+  "version": "1.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "Outdated npm dependency example for Orblane advisory reporting. Not built, installed, or deployed.",
+  "dependencies": {
+    "follow-redirects": "1.15.5"
+  }
+}
